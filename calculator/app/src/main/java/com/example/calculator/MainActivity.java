@@ -1,23 +1,20 @@
+
 package com.example.calculator;
 
 import android.os.Bundle;
-
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import android.widget.Button;
 import android.widget.EditText;
+
+import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
     EditText text1;
+
     Button equal, ac, nine, plus, six, seven, eight, minus,
             five, four, three, multiply, zero, one, two, divide;
-    double num1, num2, result;
-    String operator = "";
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,117 +43,128 @@ public class MainActivity extends AppCompatActivity {
         one = findViewById(R.id.one);
         two = findViewById(R.id.two);
         divide = findViewById(R.id.divide);
-    //Button logic
 
-        nine.setOnClickListener(v -> {
-            text1.append("9");
-        });
+        // Number buttons
 
-        eight.setOnClickListener(v -> {
-            text1.append("8");
-        });
+        nine.setOnClickListener(v -> text1.append("9"));
+        eight.setOnClickListener(v -> text1.append("8"));
+        seven.setOnClickListener(v -> text1.append("7"));
+        six.setOnClickListener(v -> text1.append("6"));
+        five.setOnClickListener(v -> text1.append("5"));
+        four.setOnClickListener(v -> text1.append("4"));
+        three.setOnClickListener(v -> text1.append("3"));
+        two.setOnClickListener(v -> text1.append("2"));
+        one.setOnClickListener(v -> text1.append("1"));
+        zero.setOnClickListener(v -> text1.append("0"));
 
-        seven.setOnClickListener(v -> {
-            text1.append("7");
-        });
+        // Operator buttons
 
-        six.setOnClickListener(v -> {
-            text1.append("6");
-        });
+        plus.setOnClickListener(v -> text1.append("+"));
+        minus.setOnClickListener(v -> text1.append("-"));
+        multiply.setOnClickListener(v -> text1.append("*"));
+        divide.setOnClickListener(v -> text1.append("/"));
 
-        five.setOnClickListener(v -> {
-            text1.append("5");
-        });
+        // Equal button
 
-        four.setOnClickListener(v -> {
-            text1.append("4");
-        });
-
-        three.setOnClickListener(v -> {
-            text1.append("3");
-        });
-
-        two.setOnClickListener(v -> {
-            text1.append("2");
-        });
-
-        one.setOnClickListener(v -> {
-            text1.append("1");
-        });
-
-        zero.setOnClickListener(v -> {
-            text1.append("0");
-        });
-
-        // operator logic
-        plus.setOnClickListener(v -> {
-            num1 = Double.parseDouble(text1.getText().toString());
-            operator = "+";
-            text1.append("+");
-        });
-
-        minus.setOnClickListener(v -> {
-            num1 = Double.parseDouble(text1.getText().toString());
-            operator = "-";
-            text1.append("-");
-        });
-
-        multiply.setOnClickListener(v -> {
-            num1 = Double.parseDouble(text1.getText().toString());
-            operator = "*";
-            text1.append("*");
-        });
-
-        divide.setOnClickListener(v -> {
-            num1 = Double.parseDouble(text1.getText().toString());
-            operator = "/";
-            text1.append("/");
-        });
-
-        //result
         equal.setOnClickListener(v -> {
-
 
             String input = text1.getText().toString();
 
-            String[] values = input.split("[+*/-]");
-
-            num2 = Double.parseDouble(values[1]);
-
-            switch (operator) {
-
-                case "+":
-                    result = num1 + num2;
-                    break;
-
-                case "-":
-                    result = num1 - num2;
-                    break;
-
-                case "*":
-                    result = num1 * num2;
-                    break;
-
-                case "/":
-                    if (num2 != 0) {
-                        result = num1 / num2;
-                    } else {
-                        text1.setText("Cannot divide by zero");
-                        return;
-                    }
-                    break;
+            try {
+                double result = calculate(input);
+                text1.setText(String.valueOf(result));
             }
-
-            text1.setText(String.valueOf(result));
+            catch (Exception e) {
+                text1.setText("Error");
+            }
         });
 
-        //clear
-        ac.setOnClickListener(v -> {
-            text1.setText("");
-            num1 = 0;
-            num2 = 0;
-            result = 0;
-            operator = "";
-        });
+        // Clear button
+
+        ac.setOnClickListener(v -> text1.setText(""));
+    }
+
+
+    // BODMAS logic
+
+    public double calculate(String input) {
+
+        // Separate numbers and operators
+
+        String[] nums = input.split("[+*/-]");
+
+        ArrayList<Double> numbers = new ArrayList<>();
+        ArrayList<Character> operators = new ArrayList<>();
+
+        for (String n : nums) {
+            numbers.add(Double.parseDouble(n));
+        }
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char ch = input.charAt(i);
+
+            if (ch == '+' || ch == '-' || ch == '*' || ch == '/') {
+                operators.add(ch);
+            }
+        }
+
+
+        // First priority: Multiplication and Division
+
+        for (int i = 0; i < operators.size(); i++) {
+
+            char op = operators.get(i);
+
+            if (op == '*' || op == '/') {
+
+                double a = numbers.get(i);
+                double b = numbers.get(i + 1);
+
+                double ans;
+
+                if (op == '*') {
+                    ans = a * b;
+                }
+                else {
+
+                    if (b == 0) {
+                        throw new ArithmeticException();
+                    }
+
+                    ans = a / b;
+                }
+
+                // Replace the two numbers with the answer
+
+                numbers.set(i, ans);
+                numbers.remove(i + 1);
+
+                // Remove the operator
+
+                operators.remove(i);
+
+                i--;
+            }
+        }
+
+
+        // Second priority: Addition and Subtraction
+
+        double result = numbers.get(0);
+
+        for (int i = 0; i < operators.size(); i++) {
+
+            char op = operators.get(i);
+
+            if (op == '+') {
+                result = result + numbers.get(i + 1);
+            }
+            else if (op == '-') {
+                result = result - numbers.get(i + 1);
+            }
+        }
+
+        return result;
     }
 }
